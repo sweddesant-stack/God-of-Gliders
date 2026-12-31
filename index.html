@@ -648,6 +648,50 @@
 
     renderCurrent();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Свайп влево/вправо между разделами
+    (function enableSectionSwipe() {
+      const order = ['today', 'calendar', 'matrix', 'projects', 'habits', 'focus'];
+      let startX = 0, startY = 0, tracking = false;
+
+      document.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        const target = e.target;
+        if (target.closest('input, select, textarea, button, .nav, .subtabs, .noise-row, .week-grid')) {
+          tracking = false;
+          return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', e => {
+        if (!tracking || !e.changedTouches.length) return;
+        tracking = false;
+
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+
+        if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+        const idx = order.indexOf(sec);
+        if (idx === -1) return;
+
+        const nextIdx = dx < 0
+          ? Math.min(order.length - 1, idx + 1) // свайп влево -> следующий раздел
+          : Math.max(0, idx - 1);              // свайп вправо -> предыдущий раздел
+
+        if (nextIdx === idx) return;
+
+        sec = order[nextIdx];
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+        order.forEach(id => {
+          document.getElementById(`sec-${id}`).classList.toggle('hidden', id !== sec);
+        });
+        renderCurrent();
+      }, { passive: true });
+    })();
+
   </script>
 </body>
 </html>
