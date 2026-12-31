@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>БогПланеров</title>
+  <meta name="theme-color" content="#6366f1" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root { --bg:#09090b; --card:#18181b; --text:#fafafa; --muted:#a1a1aa; --accent:#6366f1; --border:#27272a; --danger:#ef4444; --ok:#22c55e; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:16px; max-width:600px; margin:0 auto; min-height:100vh; padding-bottom:44px; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-top:8px; }
+    h1 { font-size:22px; font-weight:700; }
+    .badge { font-size:12px; background:rgba(99,102,241,0.15); color:#818cf8; padding:4px 10px; border-radius:999px; font-weight:600; }
+
+    .nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:16px; }
+    .nav-btn { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:10px 6px; border-radius:12px; font-size:13px; font-weight:600; cursor:pointer; }
+    .nav-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+    .subtabs { display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; }
+    .subtab { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:6px 12px; border-radius:10px; font-size:13px; cursor:pointer; white-space:nowrap; }
+    .subtab.active { border-color:var(--accent); color:#fff; }
+
+    .row { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    input, input[type="date"] { flex:1; min-width:140px; background:var(--card); border:1px solid var(--border); color:var(--text); padding:12px 14px; border-radius:12px; font-size:15px; outline:none; }
+    input:focus { border-color:var(--accent); }
+    .btn { background:var(--accent); color:#fff; border:none; padding:0 16px; min-height:44px; border-radius:12px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .btn-ghost { background:var(--card); border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:12px; font-size:13px; cursor:pointer; }
+
+    .list { display:flex; flex-direction:column; gap:10px; }
+    .item { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); padding:14px; border-radius:14px; }
+    .item.done { opacity:.5; }
+    .item.done .title { text-decoration:line-through; }
+    .check { width:24px; height:24px; border-radius:50%; border:2px solid var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; font-size:13px; }
+    .check.checked { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .check.habit-done { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
+    .check.high { border-color:var(--danger); }
+    .content { flex:1; min-width:0; }
+    .title { font-size:15px; word-break:break-word; }
+    .meta { font-size:12px; color:var(--muted); margin-top:4px; display:flex; gap:8px; flex-wrap:wrap; }
+    .del { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; padding:4px; }
+    .empty { text-align:center; color:var(--muted); margin-top:28px; font-size:14px; }
+
+    .cal-card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:14px; margin-bottom:14px; }
+    .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+    .cal-title { font-size:16px; font-weight:700; text-transform:capitalize; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center; }
+    .cal-dow { font-size:11px; color:var(--muted); padding:4px 0; font-weight:600; }
+    .cal-day { background:transparent; border:1px solid transparent; color:var(--text); border-radius:10px; padding:8px 2px; font-size:13px; cursor:pointer; position:relative; min-height:42px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+    .cal-day.muted { color:#52525b; }
+    .cal-day.today { border-color:#818cf8; font-weight:700; }
+    .cal-day.selected { background:var(--accent); color:#fff; font-weight:700; }
+    .cal-dots { display:flex; gap:3px; height:5px; }
+    .dot { width:5px; height:5px; border-radius:50%; background:#818cf8; }
+    .dot.high { background:var(--danger); }
+    .cal-day.selected .dot { background:#fff; }
+
+    .pomo-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 20px; text-align:center; }
+    .pomo-mode { font-size:13px; color:#818cf8; font-weight:600; margin-bottom:8px; }
+    .pomo-time { font-size:56px; font-weight:800; letter-spacing:2px; margin:8px 0 20px; font-variant-numeric:tabular-nums; }
+    .pomo-controls { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+    .pomo-stat { margin-top:20px; font-size:13px; color:var(--muted); }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>БогПланеров</h1>
+    <span class="badge" id="headerBadge">0 задач</span>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-section="tasks">Задачи</button>
+    <button class="nav-btn" data-section="calendar">Календарь</button>
+    <button class="nav-btn" data-section="habits">Привычки</button>
+    <button class="nav-btn" data-section="pomo">Фокус</button>
+  </nav>
+
+  <!-- ЗАДАЧИ -->
+  <section id="sec-tasks">
+    <div class="subtabs">
+      <button class="subtab active" data-filter="all">Все</button>
+      <button class="subtab" data-filter="high">Важно</button>
+      <button class="subtab" data-filter="done">Готово</button>
+    </div>
+    <form class="row" id="taskForm">
+      <input type="text" id="taskInput" placeholder="Задача... (#проект или !важно)" autocomplete="off" />
+      <input type="date" id="taskDate" aria-label="Дата" />
+      <button type="submit" class="btn">+</button>
+    </form>
+    <div class="list" id="taskList"></div>
+  </section>
+
+  <!-- КАЛЕНДАРЬ -->
+  <section id="sec-calendar" class="hidden">
+    <div class="cal-card">
+      <div class="cal-head">
+        <button class="btn-ghost" id="calPrev" aria-label="Предыдущий месяц">‹</button>
+        <div class="cal-title" id="calTitle"></div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-ghost" id="calToday">Сегодня</button>
+          <button class="btn-ghost" id="calNext" aria-label="Следующий месяц">›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <form class="row" id="calTaskForm">
+      <input type="text" id="calTaskInput" placeholder="Задача на выбранный день..." autocomplete="off" />
+      <button type="submit" class="btn">+</button>
+    </form>
+    <div class="meta" style="margin-bottom:10px;">Выбрано: <strong id="calSelectedLabel"></strong></div>
+    <div class="list" id="calTaskList"></div>
+  </section>
+
+  <!-- ПРИВЫЧКИ -->
+  <section id="sec-habits" class="hidden">
+    <form class="row" id="habitForm">
+      <input type="text" id="habitInput" placeholder="Новая привычка (например, Вода 2л)" autocomplete="off" />
+      <button type="submit" class="btn">+</button>
+    </form>
+    <div class="list" id="habitList"></div>
+  </section>
+
+  <!-- ПОМОДОРО -->
+  <section id="sec-pomo" class="hidden">
+    <div class="pomo-card">
+      <div class="pomo-mode" id="pomoMode">Фокус — 25 мин</div>
+      <div class="pomo-time" id="pomoTime">25:00</div>
+      <div class="pomo-controls">
+        <button class="btn" id="pomoToggle" style="padding:12px 22px;">Старт</button>
+        <button class="btn-ghost" id="pomoReset">Сброс</button>
+        <button class="btn-ghost" id="pomoSwitch">Перерыв 5м</button>
+      </div>
+      <div class="pomo-stat">Завершено сессий сегодня: <strong id="pomoSessions">0</strong></div>
+    </div>
+  </section>
+
+  <script>
+    const TASKS_KEY = 'bp_tasks_v1';
+    const HABITS_KEY = 'bp_habits_v1';
+    const POMO_KEY = 'bp_pomo_v1';
+
+    const formatDateKey = d => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const todayKey = () => formatDateKey(new Date());
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    let tasks = JSON.parse(localStorage.getItem(TASKS_KEY) || '[]');
+    let habits = JSON.parse(localStorage.getItem(HABITS_KEY) || '[]');
+    let pomoData = JSON.parse(localStorage.getItem(POMO_KEY) || '{}');
+    if (pomoData.date !== todayKey()) pomoData = { date: todayKey(), sessions: 0 };
+
+    let filter = 'all';
+    let currentSection = 'tasks';
+
+    const now = new Date();
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    let selectedDate = todayKey();
+    document.getElementById('taskDate').value = todayKey();
+
+    // Навигация
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentSection = btn.dataset.section;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('sec-tasks').classList.toggle('hidden', currentSection !== 'tasks');
+        document.getElementById('sec-calendar').classList.toggle('hidden', currentSection !== 'calendar');
+        document.getElementById('sec-habits').classList.toggle('hidden', currentSection !== 'habits');
+        document.getElementById('sec-pomo').classList.toggle('hidden', currentSection !== 'pomo');
+        if (currentSection === 'calendar') renderCalendar();
+        updateBadge();
+      });
+    });
+
+    function updateBadge() {
+      const el = document.getElementById('headerBadge');
+      if (currentSection === 'tasks') {
+        el.textContent = `${tasks.filter(t => !t.done).length} задач`;
+      } else if (currentSection === 'calendar') {
+        const count = tasks.filter(t => t.date === selectedDate && !t.done).length;
+        el.textContent = `${count} на день`;
+      } else if (currentSection === 'habits') {
+        const doneToday = habits.filter(h => h.dates && h.dates.includes(todayKey())).length;
+        el.textContent = `${doneToday}/${habits.length} сегодня`;
+      } else {
+        el.textContent = `${pomoData.sessions || 0} фокус`;
+      }
+    }
+
+    function parseTaskInput(rawText, dateVal) {
+      let raw = rawText.trim();
+      if (!raw) return null;
+      const high = /!важно|!high|!/i.test(raw);
+      raw = raw.replace(/!важно|!high/gi, '').trim();
+      const m = raw.match(/#([а-яА-Яa-zA-Z0-9_-]+)/);
+      const tag = m ? m[1] : '';
+      if (m) raw = raw.replace(m[0], '').trim();
+      return { id: Date.now() + Math.random(), title: raw, tag, high, date: dateVal || '', done: false };
+    }
+
+    // ЗАДАЧИ
+    const saveTasks = () => {
+      localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+      renderTasks();
+      if (currentSection === 'calendar') renderCalendar();
+      updateBadge();
+    };
+
+    function renderTaskRow(t) {
+      return `
+        <div class="item ${t.done ? 'done' : ''}">
+          <div class="check ${t.done ? 'checked' : ''} ${t.high ? 'high' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+          <div class="content">
+            <div class="title">${esc(t.title)}</div>
+            <div class="meta">
+              ${t.date ? `<span>${esc(t.date)}</span>` : ''}
+              ${t.tag ? `<span>#${esc(t.tag)}</span>` : ''}
+              ${t.high ? `<span style="color:#ef4444">! Важно</span>` : ''}
+            </div>
+          </div>
+          <button class="del" onclick="deleteTask(${t.id})">×</button>
+        </div>
+      `;
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const items = tasks.filter(t => filter === 'done' ? t.done : filter === 'high' ? (!t.done && t.high) : !t.done);
+      if (!items.length) { list.innerHTML = '<div class="empty">Пока пусто. Добавь задачу!</div>'; return; }
+      list.innerHTML = items.map(renderTaskRow).join('');
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const dateInput = document.getElementById('taskDate');
+      const item = parseTaskInput(input.value, dateInput.value);
+      if (!item) return;
+      tasks.unshift(item);
+      input.value = '';
+      saveTasks();
+    });
+
+    window.toggleTask = id => { const t = tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveTasks(); } };
+    window.deleteTask = id => { tasks = tasks.filter(x => x.id !== id); saveTasks(); };
+
+    document.querySelectorAll('.subtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.subtab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filter = btn.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    // КАЛЕНДАРЬ
+    const DOW = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    function renderCalendar() {
+      const titleEl = document.getElementById('calTitle');
+      const gridEl = document.getElementById('calGrid');
+      const labelEl = document.getElementById('calSelectedLabel');
+      const listEl = document.getElementById('calTaskList');
+
+      const firstOfMonth = new Date(calYear, calMonth, 1);
+      titleEl.textContent = firstOfMonth.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      labelEl.textContent = selectedDate;
+
+      const startOffset = (firstOfMonth.getDay() + 6) % 7;
+      const gridStart = new Date(calYear, calMonth, 1 - startOffset);
+      const today = todayKey();
+
+      let html = DOW.map(d => `<div class="cal-dow">${d}</div>`).join('');
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const key = formatDateKey(d);
+        const inMonth = d.getMonth() === calMonth;
+        const dayTasks = tasks.filter(t => t.date === key && !t.done);
+        const hasHigh = dayTasks.some(t => t.high);
+        const classes = [
+          'cal-day',
+          inMonth ? '' : 'muted',
+          key === today ? 'today' : '',
+          key === selectedDate ? 'selected' : ''
+        ].filter(Boolean).join(' ');
+
+        const dots = dayTasks.length
+          ? `<div class="cal-dots"><span class="dot ${hasHigh ? 'high' : ''}"></span></div>`
+          : `<div class="cal-dots"></div>`;
+
+        html += `<button type="button" class="${classes}" onclick="selectCalDay('${key}')">${d.getDate()}${dots}</button>`;
+      }
+      gridEl.innerHTML = html;
+
+      const dayList = tasks.filter(t => t.date === selectedDate);
+      listEl.innerHTML = dayList.length
+        ? dayList.map(renderTaskRow).join('')
+        : '<div class="empty">На этот день задач пока нет.</div>';
+    }
+
+    window.selectCalDay = key => {
+      selectedDate = key;
+      document.getElementById('taskDate').value = key;
+      renderCalendar();
+      updateBadge();
+    };
+
+    document.getElementById('calPrev').addEventListener('click', () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendar();
+    });
+    document.getElementById('calNext').addEventListener('click', () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    });
+    document.getElementById('calToday').addEventListener('click', () => {
+      const d = new Date();
+      calYear = d.getFullYear();
+      calMonth = d.getMonth();
+      selectedDate = todayKey();
+      renderCalendar();
+      updateBadge();
+    });
+
+    document.getElementById('calTaskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('calTaskInput');
+      const item = parseTaskInput(input.value, selectedDate);
+      if (!item) return;
+      tasks.unshift(item);
+      input.value = '';
+      saveTasks();
+    });
+
+    // ПРИВЫЧКИ
+    const saveHabits = () => { localStorage.setItem(HABITS_KEY, JSON.stringify(habits)); renderHabits(); updateBadge(); };
+
+    function calcStreak(dates = []) {
+      const set = new Set(dates);
+      let streak = 0;
+      const d = new Date();
+      if (!set.has(formatDateKey(d))) d.setDate(d.getDate() - 1);
+      while (set.has(formatDateKey(d))) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function renderHabits() {
+      const list = document.getElementById('habitList');
+      const today = todayKey();
+      if (!habits.length) { list.innerHTML = '<div class="empty">Добавь первую привычку для ежедневного трекинга.</div>'; return; }
+      list.innerHTML = habits.map(h => {
+        const dates = h.dates || [];
+        const done = dates.includes(today);
+        const streak = calcStreak(dates);
+        return `
+          <div class="item ${done ? 'done' : ''}">
+            <div class="check ${done ? 'habit-done' : ''}" onclick="toggleHabit(${h.id})">${done ? '✓' : ''}</div>
+            <div class="content">
+              <div class="title">${esc(h.name)}</div>
+              <div class="meta"><span>Серия: ${streak} дн.</span><span>Всего: ${dates.length}</span></div>
+            </div>
+            <button class="del" onclick="deleteHabit(${h.id})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('habitForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('habitInput');
+      const name = input.value.trim();
+      if (!name) return;
+      habits.unshift({ id: Date.now(), name, dates: [] });
+      input.value = '';
+      saveHabits();
+    });
+
+    window.toggleHabit = id => {
+      const h = habits.find(x => x.id === id);
+      if (!h) return;
+      h.dates = h.dates || [];
+      const today = todayKey();
+      if (h.dates.includes(today)) h.dates = h.dates.filter(d => d !== today);
+      else h.dates.push(today);
+      saveHabits();
+    };
+
+    window.deleteHabit = id => { habits = habits.filter(x => x.id !== id); saveHabits(); };
+
+    // ПОМОДОРО
+    const FOCUS_SEC = 25 * 60;
+    const BREAK_SEC = 5 * 60;
+    let isBreak = false;
+    let remaining = FOCUS_SEC;
+    let timerId = null;
+
+    const timeEl = document.getElementById('pomoTime');
+    const modeEl = document.getElementById('pomoMode');
+    const toggleBtn = document.getElementById('pomoToggle');
+    const switchBtn = document.getElementById('pomoSwitch');
+    const sessionsEl = document.getElementById('pomoSessions');
+
+    function renderPomo() {
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      timeEl.textContent = `${m}:${s}`;
+      modeEl.textContent = isBreak ? 'Перерыв — 5 мин' : 'Фокус — 25 мин';
+      switchBtn.textContent = isBreak ? 'Фокус 25м' : 'Перерыв 5м';
+      toggleBtn.textContent = timerId ? 'Пауза' : 'Старт';
+      sessionsEl.textContent = pomoData.sessions || 0;
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.frequency.value = 660;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch (_) {}
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        renderPomo();
+        return;
+      }
+      timerId = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(timerId);
+          timerId = null;
+          beep();
+          if (!isBreak) {
+            pomoData.date = todayKey();
+            pomoData.sessions = (pomoData.sessions || 0) + 1;
+            localStorage.setItem(POMO_KEY, JSON.stringify(pomoData));
+            updateBadge();
+          }
+          isBreak = !isBreak;
+          remaining = isBreak ? BREAK_SEC : FOCUS_SEC;
+        }
+        renderPomo();
+      }, 1000);
+      renderPomo();
+    });
+
+    document.getElementById('pomoReset').addEventListener('click', () => {
+      clearInterval(timerId);
+      timerId = null;
+      remaining = isBreak ? BREAK_SEC : FOCUS_SEC;
+      renderPomo();
+    });
+
+    switchBtn.addEventListener('click', () => {
+      clearInterval(timerId);
+      timerId = null;
+      isBreak = !isBreak;
+      remaining = isBreak ? BREAK_SEC : FOCUS_SEC;
+      renderPomo();
+    });
+
+    renderTasks();
+    renderHabits();
+    renderPomo();
+    updateBadge();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>
